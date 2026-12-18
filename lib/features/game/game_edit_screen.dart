@@ -141,13 +141,21 @@ class _GameEditScreenState extends ConsumerState<GameEditScreen> {
   /// Spegne il fuoco prima di aprire un foglio o una finestra, e dopo averla
   /// chiusa.
   ///
-  /// Chiudendo un foglio Flutter restituisce il fuoco al campo che ce l'aveva
-  /// prima - di solito «Anno di uscita», l'ultimo campo di testo sopra le
-  /// console - e la tastiera che riappare si trascina dietro la pagina fin
-  /// lassù. Spento il fuoco non c'è niente da restituire, e la pagina resta
-  /// dov'era.
+  /// Chiudendo un foglio Flutter restituisce il fuoco alla pagina, e la pagina
+  /// lo ripassa all'ultimo campo di testo che l'aveva - di solito «Anno di
+  /// uscita», l'ultimo campo sopra le console - e la tastiera che riappare si
+  /// trascina dietro la pagina fin lassù.
+  ///
+  /// Va spento il campo, non la pagina: `FocusScope.of(context).unfocus()`
+  /// toglie il fuoco alla pagina ma le lascia in memoria il campo, che alla
+  /// chiusura del foglio torna attivo. Spento il campo, la pagina dimentica di
+  /// averlo avuto, tiene il fuoco per sé e non c'è niente da restituire.
   void _dropFocus() {
-    if (mounted) FocusScope.of(context).unfocus();
+    final FocusNode? focused = FocusManager.instance.primaryFocus;
+    // Uno scope (la pagina, un foglio) non è un campo: spegnerlo farebbe
+    // dimenticare il campo allo scope sopra, non a quello giusto.
+    if (focused == null || focused is FocusScopeNode) return;
+    focused.unfocus();
   }
 
   Future<void> _pickCover() async {
