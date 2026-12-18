@@ -187,4 +187,41 @@ void main() {
       expect(await db.consoles.count().getSingle(), 41);
     });
   });
+
+  group('ordine delle console', () {
+    Future<List<String>> labels() async => <String>[
+      for (final ConsoleRow c in await CatalogRepository(db).watchConsoles().first) c.shortLabel,
+    ];
+
+    test('all\'inizio è quello del catalogo iniziale, per famiglie e non alfabetico', () async {
+      final List<String> order = await labels();
+      expect(order.take(3), <String>['NES', 'SNES', 'N64']);
+      // I Game Boy restano insieme, subito dopo le console fisse Nintendo.
+      expect(order.indexOf('GBC'), order.indexOf('GB') + 1);
+      expect(order.indexOf('GBA'), order.indexOf('GB') + 2);
+    });
+
+    test('trascinare una console cambia l\'ordine degli elenchi e dell\'amministrazione', () async {
+      final CatalogAdmin admin = CatalogAdmin(db);
+      final List<CatalogUsage> before = await admin.watch(CatalogKind.console).first;
+      final List<int> ids = <int>[for (final CatalogUsage e in before) e.id];
+      // PC in cima.
+      final int pc = await consoleIdByLabel(db, 'PC');
+      await admin.reorderConsoles(<int>[pc, ...ids.where((int id) => id != pc)]);
+
+      expect((await labels()).take(2), <String>['PC', 'NES']);
+      final List<CatalogUsage> after = await admin.watch(CatalogKind.console).first;
+      expect(after.first.id, pc);
+      expect(after, hasLength(before.length));
+    });
+
+    test('una console nuova va in fondo, anche dopo un riordino', () async {
+      final CatalogAdmin admin = CatalogAdmin(db);
+      final List<int> ids = <int>[for (final CatalogUsage e in await admin.watch(CatalogKind.console).first) e.id];
+      await admin.reorderConsoles(ids.reversed.toList());
+
+      await CatalogRepository(db).consoleIdFor(name: 'Atari Jaguar', shortLabel: 'Jaguar');
+      expect((await labels()).last, 'Jaguar');
+    });
+  });
 }

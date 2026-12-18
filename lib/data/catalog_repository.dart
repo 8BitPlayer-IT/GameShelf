@@ -23,9 +23,11 @@ class CatalogRepository {
   final AppDatabase db;
 
   Stream<List<ConsoleRow>> watchConsoles() {
-    // Sempre in ordine alfabetico: le console aggiunte dopo finirebbero in fondo
-    // seguendo l'ordine del catalogo iniziale.
+    // Nell'ordine scelto dall'utente in Impostazioni → Console (sort_order). In
+    // origine è quello del catalogo iniziale, per famiglie; il nome decide solo
+    // fra voci con lo stesso posto.
     return (db.select(db.consoles)..orderBy(<OrderClauseGenerator<Consoles>>[
+          (Consoles c) => OrderingTerm(expression: c.sortOrder),
           (Consoles c) => OrderingTerm(expression: c.nameNorm),
         ]))
         .watch();
@@ -64,6 +66,10 @@ class CatalogRepository {
         ])
         .getSingleOrNull();
     if (existing != null) return existing.read<int>('id');
+    // Una console nuova va in fondo all'elenco: da lì l'utente la trascina
+    // dove vuole in Impostazioni → Console.
+    final int last = (await db.customSelect('SELECT coalesce(max(sort_order), 0) AS last FROM consoles').getSingle())
+        .read<int>('last');
     return db
         .into(db.consoles)
         .insert(
@@ -72,6 +78,7 @@ class CatalogRepository {
             nameNorm: norm,
             shortLabel: _clean(shortLabel),
             family: Value<String>(family),
+            sortOrder: Value<int>(last + 10),
           ),
         );
   }

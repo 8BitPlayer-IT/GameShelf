@@ -68,7 +68,9 @@ class CatalogAdmin {
         .customSelect(
           'SELECT x.id, x.name, ${console ? 'x.short_label' : 'NULL'} AS short_label, '
           '${_usesSql(kind)} AS uses FROM ${kind.table} x '
-          'ORDER BY x.name_norm',
+          // Le console nell'ordine scelto dall'utente, le altre voci in ordine
+          // alfabetico.
+          'ORDER BY ${console ? 'x.sort_order, ' : ''}x.name_norm',
           readsFrom: _touched,
         )
         .watch()
@@ -109,6 +111,22 @@ class CatalogAdmin {
       }
       rethrow;
     }
+  }
+
+  /// Salva l'ordine delle console: [ids] è l'elenco completo, nell'ordine nuovo.
+  ///
+  /// Le posizioni vanno di 10 in 10 e si riscrivono tutte a ogni spostamento:
+  /// le console sono poche decine, e così non restano mai due voci a pari merito.
+  Future<void> reorderConsoles(List<int> ids) {
+    return db.transaction(() async {
+      for (final (int index, int id) in ids.indexed) {
+        await db.customUpdate(
+          'UPDATE consoles SET sort_order = ? WHERE id = ?',
+          variables: <Variable>[Variable<int>(index * 10), Variable<int>(id)],
+          updates: {db.consoles},
+        );
+      }
+    });
   }
 
   Future<void> delete(CatalogKind kind, int id) async {

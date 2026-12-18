@@ -318,25 +318,47 @@ class CatalogScreen extends ConsumerWidget {
         error: (Object e, _) => EmptyState(icon: Icons.error_outline, title: 'Errore', message: '$e'),
         data: (List<CatalogUsage> list) => list.isEmpty
             ? const EmptyState(icon: Icons.inbox_outlined, title: 'Catalogo vuoto', message: 'Le voci si aggiungono dalla scheda di un gioco.')
+            : kind == CatalogKind.console
+            ? _ConsoleOrderList(
+                entries: list,
+                onReorder: ref.read(catalogAdminProvider).reorderConsoles,
+                tileBuilder: (CatalogUsage entry, List<CatalogUsage> all, Widget handle) =>
+                    _tile(context, ref, theme, entry, all, handle: handle),
+              )
             : ListView.builder(
                 padding: const EdgeInsets.only(bottom: 24),
                 itemCount: list.length,
-                itemBuilder: (BuildContext context, int index) {
-                  final CatalogUsage entry = list[index];
-                  return ListTile(
-                    title: Text(entry.name),
-                    subtitle: Text(
-                      entry.uses == 0
-                          ? 'Non usata'
-                          : '${entry.uses} ${kind == CatalogKind.console ? (entry.uses == 1 ? 'copia' : 'copie') : (entry.uses == 1 ? 'gioco' : 'giochi')}',
-                      style: TextStyle(color: entry.uses == 0 ? theme.colorScheme.onSurfaceVariant : null),
-                    ),
-                    trailing: entry.shortLabel == null ? const Icon(Icons.more_vert) : Text(entry.shortLabel!),
-                    onTap: () => _actions(context, ref, entry, list),
-                  );
-                },
+                itemBuilder: (BuildContext context, int index) => _tile(context, ref, theme, list[index], list),
               ),
       ),
+    );
+  }
+
+  Widget _tile(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    CatalogUsage entry,
+    List<CatalogUsage> all, {
+    Widget? handle,
+  }) {
+    final Widget? label = entry.shortLabel == null ? null : Text(entry.shortLabel!);
+    return ListTile(
+      key: ValueKey<int>(entry.id),
+      title: Text(entry.name),
+      subtitle: Text(
+        entry.uses == 0
+            ? 'Non usata'
+            : '${entry.uses} ${kind == CatalogKind.console ? (entry.uses == 1 ? 'copia' : 'copie') : (entry.uses == 1 ? 'gioco' : 'giochi')}',
+        style: TextStyle(color: entry.uses == 0 ? theme.colorScheme.onSurfaceVariant : null),
+      ),
+      trailing: handle == null
+          ? label ?? const Icon(Icons.more_vert)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[?label, const SizedBox(width: 4), handle],
+            ),
+      onTap: () => _actions(context, ref, entry, all),
     );
   }
 
@@ -426,5 +448,101 @@ class CatalogScreen extends ConsumerWidget {
     name.dispose();
     label.dispose();
     return ok == true ? result : null;
+  }
+}
+
+/// Elenco delle console da ordinare trascinandole: l'ordine è quello in cui
+/// compaiono quando si sceglie una console e nei filtri della libreria.
+///
+/// Dopo uno spostamento l'elenco mostra subito l'ordine nuovo, senza aspettare
+/// che il database lo rimandi indietro: altrimenti la voce appena lasciata
+/// tornerebbe per un attimo al suo posto vecchio.
+class _ConsoleOrderList extends StatefulWidget {
+  const _ConsoleOrderList({required this.entries, required this.onReorder, required this.tileBuilder});
+
+  final List<CatalogUsage> entries;
+  final Future<void> Function(List<int> ids) onReorder;
+  final Widget Function(CatalogUsage entry, List<CatalogUsage> all, Widget handle) tileBuilder;
+
+  @override
+  State<_ConsoleOrderList> createState() => _ConsoleOrderListState();
+}
+
+class _ConsoleOrderListState extends State<_ConsoleOrderList> {
+  /// L'ordine appena scelto, finché il database non lo conferma.
+  List<CatalogUsage>? _pending;
+
+  static List<int> _ids(List<CatalogUsage> list) => <int>[for (final CatalogUsage e in list) e.id];
+
+  @override
+  void didUpdateWidget(_ConsoleOrderList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final List<CatalogUsage>? pending = _pending;
+    if (pending != null && _sameOrder(_ids(widget.entries), _ids(pending))) _pending = null;
+  }
+
+  static bool _sameOrder(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  Future<void> _move(List<CatalogUsage> list, int oldIndex, int newIndex) async {
+    if (oldIndex == newIndex) return;
+    final List<CatalogUsage> next = List<CatalogUsage>.of(list);
+    next.insert(newIndex, next.removeAt(oldIndex));
+    setState(() => _pending = next);
+    try {
+      await widget.onReorder(_ids(next));
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _pending = null);
+      showMessage(context, 'Non è stato possibile salvare l\'ordine: $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final List<CatalogUsage> list = _pending ?? widget.entries;
+    return ReorderableListView.builder(
+      buildDefaultDragHandles: false,
+      padding: const EdgeInsets.only(bottom: 24),
+      header: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Text(
+          'Trascina una console dalla maniglia, o tienila premuta, per cambiarne il posto. '
+          'È l\'ordine in cui compaiono quando ne scegli una e nei filtri della libreria. '
+          'Le console nuove si aggiungono in fondo.',
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ),
+      itemCount: list.length,
+      onReorderItem: (int oldIndex, int newIndex) => _move(list, oldIndex, newIndex),
+      itemBuilder: (BuildContext context, int index) {
+        final CatalogUsage entry = list[index];
+        return ReorderableDelayedDragStartListener(
+          key: ValueKey<int>(entry.id),
+          index: index,
+          child: widget.tileBuilder(
+            entry,
+            list,
+            ReorderableDragStartListener(
+              index: index,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Icon(
+                  Icons.drag_handle,
+                  semanticLabel: 'Sposta ${entry.name}',
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }

@@ -150,8 +150,9 @@ class LibraryRepository {
           ];
           return FilterOptions(
             consoles: await entries(
-              'SELECT DISTINCT c.id, c.name, c.name_norm FROM consoles c '
-              'JOIN game_consoles gc ON gc.console_id = c.id ORDER BY c.name_norm',
+              // Stesso ordine degli elenchi di scelta (Impostazioni → Console).
+              'SELECT DISTINCT c.id, c.name, c.name_norm, c.sort_order FROM consoles c '
+              'JOIN game_consoles gc ON gc.console_id = c.id ORDER BY c.sort_order, c.name_norm',
             ),
             genres: await entries(
               'SELECT DISTINCT x.id, x.name, x.name_norm FROM genres x '

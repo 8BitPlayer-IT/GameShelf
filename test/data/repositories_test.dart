@@ -276,10 +276,12 @@ void main() {
 
     test('il foglio filtri propone solo i valori usati', () async {
       final FilterOptions options = await library.watchFilterOptions().first;
-      // In ordine alfabetico per nome esteso, non nell'ordine del catalogo.
+      // Nell'ordine scelto in Impostazioni → Console, come gli elenchi di
+      // scelta: qui quello iniziale, per famiglie (le fisse Nintendo prima dei
+      // Game Boy).
       expect(options.consoles.map((CatalogEntry c) => c.name), <String>[
-        'Game Boy',
         'Nintendo Switch',
+        'Game Boy',
         'PlayStation 2',
         'PlayStation 4',
       ]);
