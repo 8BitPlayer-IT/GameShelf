@@ -155,6 +155,41 @@ void main() {
     });
   });
 
+  test('la scelta dalla libreria distingue lo stesso titolo su console diverse', () async {
+    final int gb = await consoleIdByLabel(db, 'GB');
+    final int tetrisSwitch = await games.save(
+      GameDraft(
+        title: 'Tetris',
+        releaseYear: 2018,
+        coverPath: 'covers/tetris-switch.jpg',
+        copies: <CopyDraft>[CopyDraft(consoleId: switchId, format: CopyFormat.digitale)],
+      ),
+    );
+    final int tetrisGb = await games.save(
+      GameDraft(
+        title: 'Tetris',
+        releaseYear: 1989,
+        copies: <CopyDraft>[CopyDraft(consoleId: gb, format: CopyFormat.fisico)],
+      ),
+    );
+
+    final List<CollectionCandidate> found = await games.searchGamesForCollection(collection, 'tetris');
+    expect(found.map((CollectionCandidate g) => g.id).toList(), <int>[tetrisGb, tetrisSwitch],
+        reason: 'a parità di titolo vengono in ordine di anno');
+    expect(found.map((CollectionCandidate g) => g.consoleLabels).toList(), <List<String>>[
+      <String>['GB'],
+      <String>['Switch'],
+    ]);
+    expect(found.last.coverPath, 'covers/tetris-switch.jpg');
+    expect(found.first.coverPath, isNull);
+
+    final List<int> all = <int>[
+      for (final CollectionCandidate g in await games.searchGamesForCollection(collection, '')) g.id,
+    ];
+    expect(all, isNot(contains(sm64)), reason: 'è già nella raccolta');
+    expect(all, isNot(contains(collection)), reason: 'una raccolta non entra in un\'altra');
+  });
+
   test('eliminare e annullare riporta console di uscita e appartenenze', () async {
     final DeletedGameSnapshot snapshot = await games.delete(sm64);
     expect(await db.gamePlatforms.count().getSingle(), 1, reason: 'resta quella di Galaxy');

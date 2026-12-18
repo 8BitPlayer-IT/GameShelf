@@ -56,6 +56,29 @@ class ItemSummary {
   final String? consoleLabels;
 }
 
+/// Un gioco già in libreria fra cui scegliere per aggiungerlo a una raccolta.
+///
+/// Porta quanto serve a riconoscerlo a colpo d'occhio, anche fra più voci con
+/// lo stesso titolo che cambiano solo per la console: copertina, anno e sigle.
+class CollectionCandidate {
+  const CollectionCandidate({
+    required this.id,
+    required this.title,
+    required this.consoleLabels,
+    this.coverPath,
+    this.releaseYear,
+  });
+
+  final int id;
+  final String title;
+
+  /// Sigle delle console come le mostra la libreria: copie possedute, copie
+  /// delle raccolte di cui fa parte e console di uscita.
+  final List<String> consoleLabels;
+  final String? coverPath;
+  final int? releaseYear;
+}
+
 /// Una raccolta a cui il gioco appartiene, con le console di quella raccolta.
 class MembershipView {
   const MembershipView({required this.collectionId, required this.title, required this.copies});
@@ -534,20 +557,38 @@ class GameRepository {
 
   /// Giochi già in libreria che si possono aggiungere a una raccolta: esclusi
   /// quelli che ci sono già e le altre raccolte.
-  Future<List<(int, String, int?)>> searchGamesForCollection(int collectionId, String query) async {
+  ///
+  /// A parità di titolo l'ordine segue l'anno, così le versioni dello stesso
+  /// gioco su console diverse stanno vicine e sempre nello stesso ordine.
+  Future<List<CollectionCandidate>> searchGamesForCollection(int collectionId, String query) async {
     final String norm = normalize(query);
     final List<QueryRow> rows = await db
         .customSelect(
-          'SELECT id, title, release_year FROM games g '
+          'SELECT g.id, g.title, g.release_year, g.cover_path, '
+          // Stesse sigle e stesso ordine della libreria (LibraryRepository).
+          '(SELECT group_concat(label, \'|\' ORDER BY so) FROM ('
+          '  SELECT DISTINCT c.short_label AS label, lower(c.short_label) AS so '
+          '  FROM game_consoles e2 JOIN consoles c ON c.id = e2.console_id '
+          '  WHERE e2.game_id = g.id)) AS console_labels '
+          'FROM games g '
           'WHERE g.is_collection = 0 AND g.title_norm LIKE ? '
           'AND NOT EXISTS (SELECT 1 FROM collection_items ci WHERE ci.collection_id = ? AND ci.game_id = g.id) '
-          'ORDER BY g.sort_title LIMIT 60',
+          'ORDER BY g.sort_title, g.release_year, g.id LIMIT 60',
           variables: <Variable>[Variable<String>('%$norm%'), Variable<int>(collectionId)],
         )
         .get();
-    return <(int, String, int?)>[
+    return <CollectionCandidate>[
       for (final QueryRow r in rows)
-        (r.read<int>('id'), r.read<String>('title'), r.readNullable<int>('release_year')),
+        CollectionCandidate(
+          id: r.read<int>('id'),
+          title: r.read<String>('title'),
+          coverPath: r.readNullable<String>('cover_path'),
+          releaseYear: r.readNullable<int>('release_year'),
+          consoleLabels: switch (r.readNullable<String>('console_labels')) {
+            null || '' => const <String>[],
+            final String labels => labels.split('|'),
+          },
+        ),
     ];
   }
 
