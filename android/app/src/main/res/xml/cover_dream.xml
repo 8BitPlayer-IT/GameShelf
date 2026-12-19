@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'ingranaggio accanto a GameShelf, nelle impostazioni del salvaschermo di Android,
+     apre la pagina Impostazioni → Salvaschermo dell'app. -->
+<dream xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="io.github.eightbitplayer.gameshelf/.ScreensaverSettingsActivity" />

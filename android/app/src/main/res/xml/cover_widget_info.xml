@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android aggiorna i widget al massimo ogni 30 minuti: qui ogni ora. -->
+<!-- Android aggiorna i widget al massimo ogni 30 minuti: qui ogni ora. È la sveglia,
+     non la cadenza: la copertina cambia solo quando sono passate le ore scelte in
+     Impostazioni → Widget (CoverWidgetProvider). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/cover_widget_description"
     android:initialLayout="@layout/cover_widget"

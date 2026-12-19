@@ -20,6 +20,13 @@ class SettingsRepository {
   /// Ordinamento della libreria: `voto:desc`.
   static const String librarySort = 'library_sort';
 
+  /// Widget con la copertina: fonte, cadenza e giochi scelti, in JSON
+  /// (vedi `WidgetConfig`).
+  static const String coverWidget = 'cover_widget';
+
+  /// Salvaschermo con le copertine, in JSON (vedi `ScreensaverConfig`).
+  static const String screensaver = 'screensaver';
+
   Future<String?> read(String name) async {
     final QueryRow? row = await db
         .customSelect('SELECT value FROM settings WHERE name = ?', variables: <Variable>[Variable<String>(name)])

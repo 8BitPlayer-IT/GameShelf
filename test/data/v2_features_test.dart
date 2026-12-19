@@ -173,10 +173,10 @@ void main() {
       ),
     );
 
-    final List<CollectionCandidate> found = await games.searchGamesForCollection(collection, 'tetris');
-    expect(found.map((CollectionCandidate g) => g.id).toList(), <int>[tetrisGb, tetrisSwitch],
+    final List<GameChoice> found = await games.searchGamesForCollection(collection, 'tetris');
+    expect(found.map((GameChoice g) => g.id).toList(), <int>[tetrisGb, tetrisSwitch],
         reason: 'a parità di titolo vengono in ordine di anno');
-    expect(found.map((CollectionCandidate g) => g.consoleLabels).toList(), <List<String>>[
+    expect(found.map((GameChoice g) => g.consoleLabels).toList(), <List<String>>[
       <String>['GB'],
       <String>['Switch'],
     ]);
@@ -184,10 +184,31 @@ void main() {
     expect(found.first.coverPath, isNull);
 
     final List<int> all = <int>[
-      for (final CollectionCandidate g in await games.searchGamesForCollection(collection, '')) g.id,
+      for (final GameChoice g in await games.searchGamesForCollection(collection, '')) g.id,
     ];
     expect(all, isNot(contains(sm64)), reason: 'è già nella raccolta');
     expect(all, isNot(contains(collection)), reason: 'una raccolta non entra in un\'altra');
+  });
+
+  test('il widget sceglie solo fra i giochi con una copertina, raccolte comprese', () async {
+    final int conCopertina = await games.save(GameDraft(title: 'Zelda', coverPath: 'covers/zelda.jpg'));
+    await games.save(GameDraft(title: 'Zelda II'));
+    await (db.update(db.games)..where((Games g) => g.id.equals(collection)))
+        .write(const GamesCompanion(coverPath: Value<String?>('covers/all-stars.jpg')));
+
+    final List<int> trovati = <int>[for (final GameChoice g in await games.searchGamesWithCover('')) g.id];
+    expect(trovati, unorderedEquals(<int>[conCopertina, collection]));
+    expect(
+      <int>[for (final GameChoice g in await games.searchGamesWithCover('zel')) g.id],
+      <int>[conCopertina],
+    );
+  });
+
+  test('i giochi scelti si rileggono per id, ignorando quelli che non ci sono più', () async {
+    final List<GameChoice> scelti = await games.gameChoicesByIds(<int>[sm64, 999999, collection]);
+    expect(scelti.map((GameChoice g) => g.title), <String>['Super Mario 3D All-Stars', 'Super Mario 64']);
+    expect(scelti.last.consoleLabels, contains('N64'));
+    expect(await games.gameChoicesByIds(const <int>[]), isEmpty);
   });
 
   test('eliminare e annullare riporta console di uscita e appartenenze', () async {

@@ -41,6 +41,65 @@ abstract final class NativeBridge {
     }
   }
 
+  /// Passa al widget con la copertina la cadenza e i giochi fra cui pescare
+  /// (vuoto = tutta la libreria), e lo ridisegna.
+  ///
+  /// Il widget non legge la configurazione dal database: su Android 11 e
+  /// precedenti l'SQLite di sistema non sa aprire lo schema, e lì il widget
+  /// ripiega sulle sole immagini. Le preferenze native funzionano ovunque.
+  static Future<void> configureCoverWidget({required int intervalHours, required List<int> gameIds}) async {
+    try {
+      await _channel.invokeMethod<void>('configureCoverWidget', <String, Object>{
+        'intervalHours': intervalHours,
+        'gameIds': gameIds,
+      });
+    } on MissingPluginException {
+      // Nei test non c'è il lato Android.
+    }
+  }
+
+  /// Fa cambiare subito copertina al widget.
+  static Future<void> rotateCoverWidget() async {
+    try {
+      await _channel.invokeMethod<void>('rotateCoverWidget');
+    } on MissingPluginException {
+      // Nei test non c'è il lato Android.
+    }
+  }
+
+  /// Passa al salvaschermo di Android la sua configurazione (vedi
+  /// `ScreensaverConfig`): letta dalle preferenze native, per lo stesso motivo
+  /// del widget.
+  static Future<void> configureScreensaver({
+    required int seconds,
+    required List<int> gameIds,
+    required bool showInfo,
+    required bool showClock,
+    required bool dim,
+  }) async {
+    try {
+      await _channel.invokeMethod<void>('configureScreensaver', <String, Object>{
+        'seconds': seconds,
+        'gameIds': gameIds,
+        'showInfo': showInfo,
+        'showClock': showClock,
+        'dim': dim,
+      });
+    } on MissingPluginException {
+      // Nei test non c'è il lato Android.
+    }
+  }
+
+  /// Apre le impostazioni del salvaschermo di Android, dove lo si attiva e lo
+  /// si prova. Restituisce `false` se il telefono non ne ha.
+  static Future<bool> openScreensaverSettings() async {
+    try {
+      return await _channel.invokeMethod<bool>('openScreensaverSettings') ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// Id del gioco da aprire se l'app è stata avviata toccando il widget.
   static Future<int?> takeLaunchGameId() async {
     try {
@@ -50,11 +109,26 @@ abstract final class NativeBridge {
     }
   }
 
-  /// Chiamato quando si tocca il widget con l'app già aperta.
-  static void onOpenGame(void Function(int gameId) handler) {
+  /// Pagina da aprire se l'app è stata avviata dalle impostazioni di Android
+  /// (l'ingranaggio accanto al salvaschermo): oggi solo `screensaver`.
+  static Future<String?> takeLaunchScreen() async {
+    try {
+      return await _channel.invokeMethod<String>('takeLaunchScreen');
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// Chiamate dal lato Android con l'app già aperta: il tocco sul widget apre
+  /// la scheda di un gioco, l'ingranaggio del salvaschermo la sua pagina.
+  static void onNativeCall({
+    required void Function(int gameId) openGame,
+    required void Function(String screen) openScreen,
+  }) {
     _channel.setMethodCallHandler((MethodCall call) async {
-      final Object? id = call.arguments;
-      if (call.method == 'openGame' && id is int) handler(id);
+      final Object? argument = call.arguments;
+      if (call.method == 'openGame' && argument is int) openGame(argument);
+      if (call.method == 'openScreen' && argument is String) openScreen(argument);
     });
   }
 }

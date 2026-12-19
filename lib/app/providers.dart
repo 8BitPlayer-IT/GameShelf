@@ -15,6 +15,8 @@ import '../data/settings_repository.dart';
 import '../data/stats_repository.dart';
 import '../domain/enums.dart';
 import '../domain/library_query.dart';
+import '../domain/screensaver_config.dart';
+import '../domain/widget_config.dart';
 
 final Provider<AppDatabase> databaseProvider = Provider<AppDatabase>((Ref ref) {
   final AppDatabase db = AppDatabase();
@@ -134,6 +136,15 @@ final StreamProvider<LibraryView> libraryViewProvider = StreamProvider<LibraryVi
 
 final StreamProvider<AppSkin> appSkinProvider = StreamProvider<AppSkin>(
   (Ref ref) => ref.watch(settingsRepositoryProvider).watch(SettingsRepository.appSkin).map(AppSkin.fromName),
+);
+
+final StreamProvider<WidgetConfig> widgetConfigProvider = StreamProvider<WidgetConfig>(
+  (Ref ref) => ref.watch(settingsRepositoryProvider).watch(SettingsRepository.coverWidget).map(WidgetConfig.decode),
+);
+
+final StreamProvider<ScreensaverConfig> screensaverConfigProvider = StreamProvider<ScreensaverConfig>(
+  (Ref ref) =>
+      ref.watch(settingsRepositoryProvider).watch(SettingsRepository.screensaver).map(ScreensaverConfig.decode),
 );
 
 final StreamProvider<String?> lastBackupProvider = StreamProvider<String?>(

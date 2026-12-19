@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Salvaschermo in orizzontale (telefono sul supporto): la copertina a sinistra del centro,
+     l'orologio e il titolo a destra, uno sopra e uno sotto la linea di mezzo. Stessi id del
+     layout verticale. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <ImageView
+        android:id="@+id/dream_background_a"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <ImageView
+        android:id="@+id/dream_background_b"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:id="@+id/dream_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#6B000000" />
+
+    <RelativeLayout
+        android:id="@+id/dream_group"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <View
+            android:id="@+id/dream_anchor"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_centerInParent="true" />
+
+        <FrameLayout
+            android:id="@+id/dream_cover_frame"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="20dp"
+            android:layout_toStartOf="@id/dream_anchor"
+            android:background="@drawable/dream_cover_shape">
+
+            <ImageView
+                android:id="@+id/dream_cover_a"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0"
+                android:scaleType="centerCrop" />
+
+            <ImageView
+                android:id="@+id/dream_cover_b"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
+
+        <TextClock
+            android:id="@+id/dream_clock"
+            style="@style/DreamClock"
+            android:layout_above="@id/dream_anchor"
+            android:layout_marginStart="20dp"
+            android:layout_marginBottom="8dp"
+            android:layout_toEndOf="@id/dream_anchor" />
+
+        <LinearLayout
+            android:id="@+id/dream_info"
+            style="@style/DreamInfo"
+            android:layout_below="@id/dream_anchor"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="8dp"
+            android:layout_toEndOf="@id/dream_anchor">
+
+            <TextView
+                android:id="@+id/dream_title"
+                style="@style/DreamTitle" />
+
+            <TextView
+                android:id="@+id/dream_year"
+                style="@style/DreamYear" />
+        </LinearLayout>
+    </RelativeLayout>
+
+    <TextView
+        android:id="@+id/dream_empty"
+        style="@style/DreamEmpty" />
+</FrameLayout>

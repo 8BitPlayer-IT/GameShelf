@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/native_bridge.dart';
 import '../features/library/library_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/settings/screensaver_settings_screen.dart';
+import '../features/settings/widget_settings_screen.dart';
 import '../features/stats/stats_screen.dart';
 import '../ui/widgets.dart';
 import 'providers.dart';
@@ -39,14 +41,14 @@ class GameShelfApp extends ConsumerWidget {
   }
 }
 
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
+class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
 
   @override
@@ -54,9 +56,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     // Tocco sul widget della schermata home: apre la scheda di quel gioco.
-    NativeBridge.onOpenGame(_openGame);
+    // Ingranaggio del salvaschermo nelle impostazioni di Android: la sua pagina.
+    NativeBridge.onNativeCall(openGame: _openGame, openScreen: _openScreen);
     NativeBridge.takeLaunchGameId().then((int? id) {
       if (id != null) _openGame(id);
+    });
+    NativeBridge.takeLaunchScreen().then((String? screen) {
+      if (screen != null) _openScreen(screen);
     });
   }
 
@@ -70,7 +76,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Il widget legge il database da solo: uscendo dall'app gli si chiede di
     // aggiornarsi, così mostra subito copertine aggiunte, cambiate o eliminate.
-    if (state == AppLifecycleState.paused) NativeBridge.refreshWidgets();
+    // Insieme riceve la sua configurazione, che così si allinea anche dopo un
+    // aggiornamento dell'app o un ripristino da backup. Lo stesso per il
+    // salvaschermo.
+    if (state == AppLifecycleState.paused) {
+      syncCoverWidget(ref.read(settingsRepositoryProvider));
+      syncScreensaver(ref.read(settingsRepositoryProvider));
+    }
   }
 
   void _openGame(int gameId) {
@@ -78,6 +90,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     setState(() => _index = 0);
     Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
     openGameDetail(context, gameId);
+  }
+
+  void _openScreen(String screen) {
+    if (!mounted || screen != 'screensaver') return;
+    setState(() => _index = 2);
+    Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
+    openScreensaverSettings(context);
   }
 
   @override

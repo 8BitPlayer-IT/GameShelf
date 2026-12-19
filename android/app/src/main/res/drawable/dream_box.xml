@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Riquadro del salvaschermo per orologio e titolo: scuro e trasparente, così si legge
+     su qualsiasi sfondo ma lascia intravedere i colori della copertina. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#61000000" />
+    <stroke
+        android:width="1dp"
+        android:color="#24FFFFFF" />
+    <corners android:radius="20dp" />
+</shape>

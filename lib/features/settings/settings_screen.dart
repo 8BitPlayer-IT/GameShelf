@@ -14,8 +14,12 @@ import '../../core/native_bridge.dart';
 import '../../data/backup_service.dart';
 import '../../data/catalog_admin.dart';
 import '../../data/settings_repository.dart';
+import '../../domain/screensaver_config.dart';
+import '../../domain/widget_config.dart';
 import '../../ui/widgets.dart';
 import 'bulk_cover_screen.dart';
+import 'screensaver_settings_screen.dart';
+import 'widget_settings_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -93,6 +97,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (confirmed != true) return;
     final BackupSummary summary = await ref.read(backupServiceProvider).import(path);
+    // Il backup riscrive anche la configurazione del widget e del salvaschermo.
+    await syncCoverWidget(ref.read(settingsRepositoryProvider));
+    await syncScreensaver(ref.read(settingsRepositoryProvider));
     if (mounted) showMessage(context, 'Ripristinati ${summary.games} giochi e ${summary.covers} copertine');
   });
 
@@ -102,6 +109,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final ThemeMode mode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
     final AppSkin skin = ref.watch(appSkinProvider).value ?? AppSkin.originale;
     final String? lastBackup = ref.watch(lastBackupProvider).value;
+    final WidgetConfig widgetConfig = ref.watch(widgetConfigProvider).value ?? const WidgetConfig();
+    final ScreensaverConfig screensaverConfig = ref.watch(screensaverConfigProvider).value ?? const ScreensaverConfig();
     final DateTime? lastBackupDate = lastBackup == null ? null : DateTime.tryParse(lastBackup);
 
     Widget header(String text) => Padding(
@@ -246,6 +255,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     'I dati esistono solo su questo telefono: esporta un backup ogni tanto e conservalo altrove.',
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
+                ),
+              ],
+            ),
+          ),
+          header('Widget e salvaschermo'),
+          Card(
+            child: Column(
+              children: <Widget>[
+                ListTile(
+                  leading: const Icon(Icons.widgets_outlined),
+                  title: const Text('Widget con la copertina'),
+                  subtitle: Text(switch (widgetConfig.source) {
+                    WidgetSource.singolo => WidgetSource.singolo.label,
+                    WidgetSource.tutta || WidgetSource.scelti =>
+                      '${widgetConfig.source.label} · ${WidgetConfig.intervalLabel(widgetConfig.intervalHours).toLowerCase()}',
+                  }),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push<void>(
+                    skinnedRoute<void>((_) => const WidgetSettingsScreen()),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.slideshow_outlined),
+                  title: const Text('Salvaschermo'),
+                  subtitle: Text(
+                    '${screensaverConfig.onlyChosen ? 'Giochi scelti' : 'Tutta la libreria'} · '
+                    '${ScreensaverConfig.durationLabel(screensaverConfig.seconds)} per copertina',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openScreensaverSettings(context),
                 ),
               ],
             ),

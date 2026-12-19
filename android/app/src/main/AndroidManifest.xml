@@ -43,6 +43,29 @@
                 android:resource="@xml/cover_widget_info" />
         </receiver>
 
+        <!-- Salvaschermo di Android con le copertine della libreria. -->
+        <service
+            android:name=".CoverDreamService"
+            android:exported="true"
+            android:label="@string/dream_name"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.dream"
+                android:resource="@xml/cover_dream" />
+        </service>
+
+        <!-- L'ingranaggio del salvaschermo nelle impostazioni di Android: apre l'app. -->
+        <activity
+            android:name=".ScreensaverSettingsActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

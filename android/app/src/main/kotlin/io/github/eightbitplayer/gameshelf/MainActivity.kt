@@ -33,8 +33,32 @@ class MainActivity : FlutterActivity() {
                         CoverWidgetProvider.refreshAll(applicationContext)
                         result.success(null)
                     }
+                    "configureCoverWidget" -> {
+                        // Dart manda gli interi piccoli come Int e quelli grandi come Long.
+                        val ids = call.argument<List<Any>>("gameIds").orEmpty().map { (it as Number).toLong() }
+                        CoverWidgetProvider.configure(applicationContext, call.argument<Int>("intervalHours") ?: 1, ids)
+                        result.success(null)
+                    }
+                    "rotateCoverWidget" -> {
+                        CoverWidgetProvider.rotateAll(applicationContext)
+                        result.success(null)
+                    }
+                    "configureScreensaver" -> {
+                        val ids = call.argument<List<Any>>("gameIds").orEmpty().map { (it as Number).toLong() }
+                        CoverDreamService.Settings.save(
+                            applicationContext,
+                            seconds = call.argument<Int>("seconds") ?: 20,
+                            gameIds = ids,
+                            showInfo = call.argument<Boolean>("showInfo") ?: true,
+                            showClock = call.argument<Boolean>("showClock") ?: true,
+                            dim = call.argument<Boolean>("dim") ?: false,
+                        )
+                        result.success(null)
+                    }
+                    "openScreensaverSettings" -> openScreensaverSettings(result)
                     "openLink" -> openLink(call.arguments as String, result)
                     "takeLaunchGameId" -> result.success(takeGameId(intent))
+                    "takeLaunchScreen" -> result.success(takeScreen(intent))
                     else -> result.notImplemented()
                 }
             }
@@ -61,10 +85,31 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /**
+     * Impostazioni di Android → Salvaschermo: lì lo si attiva, si sceglie GameShelf e lo si
+     * prova. Restituisce false se il telefono non ha quella pagina.
+     */
+    private fun openScreensaverSettings(result: MethodChannel.Result) {
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_DREAM_SETTINGS))
+            result.success(true)
+        } catch (e: ActivityNotFoundException) {
+            result.success(false)
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         takeGameId(intent)?.let { channel?.invokeMethod("openGame", it) }
+        takeScreen(intent)?.let { channel?.invokeMethod("openScreen", it) }
+    }
+
+    /** Pagina da aprire se l'app è stata avviata dall'ingranaggio del salvaschermo; una volta sola. */
+    private fun takeScreen(intent: Intent?): String? {
+        val screen = intent?.getStringExtra(EXTRA_SCREEN) ?: return null
+        intent.removeExtra(EXTRA_SCREEN)
+        return screen
     }
 
     /** Id del gioco da aprire se l'app è stata avviata dal widget; lo consuma una volta sola. */
@@ -210,6 +255,10 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        /** Pagina dell'app da aprire all'avvio: vedi [ScreensaverSettingsActivity]. */
+        const val EXTRA_SCREEN = "io.github.eightbitplayer.gameshelf.SCREEN"
+        const val SCREEN_SCREENSAVER = "screensaver"
+
         private const val CHANNEL = "gameshelf/native"
         private const val REQUEST_PICK_COVER = 0x6D5
         private const val REQUEST_EXPORT_FILE = 0x6D6

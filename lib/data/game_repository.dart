@@ -56,12 +56,13 @@ class ItemSummary {
   final String? consoleLabels;
 }
 
-/// Un gioco già in libreria fra cui scegliere per aggiungerlo a una raccolta.
+/// Un gioco già in libreria fra cui scegliere: da aggiungere a una raccolta, o
+/// da mostrare nel widget.
 ///
 /// Porta quanto serve a riconoscerlo a colpo d'occhio, anche fra più voci con
 /// lo stesso titolo che cambiano solo per la console: copertina, anno e sigle.
-class CollectionCandidate {
-  const CollectionCandidate({
+class GameChoice {
+  const GameChoice({
     required this.id,
     required this.title,
     required this.consoleLabels,
@@ -560,8 +561,37 @@ class GameRepository {
   ///
   /// A parità di titolo l'ordine segue l'anno, così le versioni dello stesso
   /// gioco su console diverse stanno vicine e sempre nello stesso ordine.
-  Future<List<CollectionCandidate>> searchGamesForCollection(int collectionId, String query) async {
-    final String norm = normalize(query);
+  Future<List<GameChoice>> searchGamesForCollection(int collectionId, String query) {
+    return _choices(
+      'g.is_collection = 0 AND g.title_norm LIKE ? '
+      'AND NOT EXISTS (SELECT 1 FROM collection_items ci WHERE ci.collection_id = ? AND ci.game_id = g.id) '
+      'ORDER BY g.sort_title, g.release_year, g.id LIMIT 60',
+      <Variable>[Variable<String>('%${normalize(query)}%'), Variable<int>(collectionId)],
+    );
+  }
+
+  /// Giochi con una copertina, fra cui scegliere quelli del widget: raccolte
+  /// comprese, perché anche il widget le mostra.
+  Future<List<GameChoice>> searchGamesWithCover(String query) {
+    return _choices(
+      'g.cover_path IS NOT NULL AND g.title_norm LIKE ? '
+      'ORDER BY g.sort_title, g.release_year, g.id LIMIT 200',
+      <Variable>[Variable<String>('%${normalize(query)}%')],
+    );
+  }
+
+  /// I giochi con questi id, in ordine di titolo; quelli che non esistono più
+  /// mancano semplicemente.
+  Future<List<GameChoice>> gameChoicesByIds(List<int> ids) {
+    if (ids.isEmpty) return Future<List<GameChoice>>.value(const <GameChoice>[]);
+    return _choices(
+      'g.id IN (${List<String>.filled(ids.length, '?').join(', ')}) ORDER BY g.sort_title, g.release_year, g.id',
+      <Variable>[for (final int id in ids) Variable<int>(id)],
+    );
+  }
+
+  /// Righe da scegliere in un elenco: [where] segue `WHERE` e comprende l'ordine.
+  Future<List<GameChoice>> _choices(String where, List<Variable> variables) async {
     final List<QueryRow> rows = await db
         .customSelect(
           'SELECT g.id, g.title, g.release_year, g.cover_path, '
@@ -570,16 +600,13 @@ class GameRepository {
           '  SELECT DISTINCT c.short_label AS label, lower(c.short_label) AS so '
           '  FROM game_consoles e2 JOIN consoles c ON c.id = e2.console_id '
           '  WHERE e2.game_id = g.id)) AS console_labels '
-          'FROM games g '
-          'WHERE g.is_collection = 0 AND g.title_norm LIKE ? '
-          'AND NOT EXISTS (SELECT 1 FROM collection_items ci WHERE ci.collection_id = ? AND ci.game_id = g.id) '
-          'ORDER BY g.sort_title, g.release_year, g.id LIMIT 60',
-          variables: <Variable>[Variable<String>('%$norm%'), Variable<int>(collectionId)],
+          'FROM games g WHERE $where',
+          variables: variables,
         )
         .get();
-    return <CollectionCandidate>[
+    return <GameChoice>[
       for (final QueryRow r in rows)
-        CollectionCandidate(
+        GameChoice(
           id: r.read<int>('id'),
           title: r.read<String>('title'),
           coverPath: r.readNullable<String>('cover_path'),
