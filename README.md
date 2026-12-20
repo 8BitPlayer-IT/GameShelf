@@ -26,7 +26,14 @@ quale console, in che formato, e che voto gli daresti.
 - **Backup e ripristino** in un unico file ZIP che contiene database e copertine, da salvare dove vuoi.
 - **Tre grafiche**: Semplice (Material 3, con tema chiaro e scuro), Lucido (i tasti lucidi dei
   primi telefoni touch) e Vetro (il vetro smerigliato di fine anni Duemila).
-- **Widget per la schermata home** che mostra la copertina di un gioco a caso e cambia ogni ora.
+- **Console nell'ordine che scegli**: nelle impostazioni si riordinano trascinandole, e quell'ordine
+  vale negli elenchi di scelta e nei filtri.
+- **Condividi** la scheda di un gioco o le statistiche come immagine, in cinque modelli, e mandala
+  dove vuoi dal menu Condividi di Android.
+- **Widget per la schermata home** con la copertina di un gioco: da tutta la libreria, da un gioco
+  solo o da quelli che scegli, e cambia ogni ora o con la cadenza che preferisci, fino a 24 ore.
+- **Salvaschermo di Android** con le copertine a tutto schermo, l'orologio, il titolo e l'anno, e
+  sullo sfondo i colori della copertina.
 
 ## Privacy
 
@@ -49,6 +56,9 @@ in silenzio e tutto il resto funziona come sempre.
 
 L'altra funzione che esce dall'app è il pulsante «Cerca su YouTube» nella scheda di un gioco:
 passa il titolo all'app di YouTube o al browser, che fanno il resto. GameShelf non scarica nulla.
+
+Il pulsante «Condividi» crea l'immagine nel telefono e la passa all'app che scegli tu dal menu di
+Android. GameShelf non la invia a nessuno.
 
 ## Requisiti
 

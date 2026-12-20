@@ -99,5 +99,5 @@ salvato **senza BOM**. Lettere, cifre e `-_.` sono la scelta sicura.
 Per sapere con quale certificato è firmato un APK:
 
 ```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\apksigner.bat" verify --print-certs .\GameShelf-5.5.2-arm64.apk
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\apksigner.bat" verify --print-certs .\GameShelf-5.6.0-arm64.apk
 ```
