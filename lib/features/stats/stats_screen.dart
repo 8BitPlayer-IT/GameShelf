@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../data/stats_repository.dart';
 import '../../domain/enums.dart';
 import '../../ui/widgets.dart';
+import '../share/stats_share.dart';
 
 /// Una fetta: etichetta, valore e colore.
 typedef Slice = (String, int, Color);
@@ -28,8 +29,20 @@ class StatsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<StatsSnapshot> stats = ref.watch(statsProvider);
+    final StatsSnapshot? current = stats.value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Statistiche'), flexibleSpace: const SkinBarBackground()),
+      appBar: AppBar(
+        title: const Text('Statistiche'),
+        flexibleSpace: const SkinBarBackground(),
+        actions: <Widget>[
+          if (current != null && current.games > 0)
+            IconButton(
+              tooltip: 'Condividi',
+              icon: const Icon(Icons.share_outlined),
+              onPressed: () => openStatsShare(context, current),
+            ),
+        ],
+      ),
       body: stats.when(
         skipLoadingOnReload: true,
         loading: () => Center(child: CircularProgressIndicator(color: skinOf(context).backdropAccent)),

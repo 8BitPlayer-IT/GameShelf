@@ -11,6 +11,7 @@ import '../../domain/enums.dart';
 import '../../ui/console_icons.dart';
 import '../../ui/widgets.dart';
 import '../library/library_screen.dart';
+import '../share/game_share.dart';
 import 'add_to_collection_sheet.dart';
 import 'merge_dialog.dart';
 
@@ -258,6 +259,11 @@ class _DetailView extends ConsumerWidget {
             title: game.title,
             coverPath: game.coverPath,
             actions: <Widget>[
+              IconButton(
+                tooltip: 'Condividi',
+                icon: const Icon(Icons.share_outlined),
+                onPressed: () => openGameShare(context, details),
+              ),
               IconButton(
                 tooltip: 'Modifica',
                 icon: const Icon(Icons.edit_outlined),
